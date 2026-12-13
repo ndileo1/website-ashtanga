@@ -5,8 +5,8 @@ Il faut créer le site d'une prof de yoga, inspiré de silviadirienzoyoga.com, q
 Contraintes :
 - **elle modifie elle-même** le contenu (planning, tarifs, stages, textes) ;
 - les réservations se font **par email ou téléphone** (pas d'outil de réservation) ;
-- **pas de coût supplémentaire** : on utilise l'hébergement web **Infomaniak** (domaine + hébergement), sans Vercel, Netlify ni Cloudflare ;
-- **mise à jour automatique** : un push sur GitHub déclenche une GitHub Action qui publie le site sur Infomaniak ;
+- **pas de coût supplémentaire** : hébergement gratuit sur **GitHub Pages**, nom de domaine chez **Infomaniak**. L'offre gratuite Infomaniak n'a pas d'accès SSH. L'offre gratuite Vercel est exclue : elle interdit l'usage commercial et ferait courir un risque au compte qui héberge déjà 3 sites en production ;
+- **mise à jour automatique** : un push sur GitHub déclenche une GitHub Action qui publie le site sur GitHub Pages ;
 - site **FR + EN** ;
 - **pas de newsletter** pour l'instant (ajout possible plus tard).
 
@@ -21,25 +21,29 @@ Le dépôt contient aujourd'hui une base HTML/CSS statique (commit `e5be280`). E
 
 ## Ce qu'on améliore
 - Une page d'accueil avec un vrai bandeau d'ouverture et un bouton **« Réserver / Me contacter »** visible en permanence.
-- Un **formulaire de contact / inscription** au lieu de simples liens email, pré-rempli selon le cours ou le stage.
+- Des **boutons de contact clairs** (email, téléphone) au lieu de liens perdus dans le texte. Le lien email ouvre un message avec l'objet déjà rempli selon le cours ou le stage (ex. « Inscription – Retraite de printemps »). Pas de formulaire de contact.
 - Un planning présenté en **tableau hebdomadaire** et des tarifs en **cartes**.
 - Un appel à l'action court en fin de section.
 - Des images optimisées automatiquement, et un site bilingue cohérent.
 
-## Choix technique : Astro + Pages CMS, publié sur Infomaniak par GitHub Actions
+## Choix technique : Astro + Pages CMS, publié sur GitHub Pages par GitHub Actions
 
 | Option | Verdict |
 |---|---|
 | Site écrit à la main (HTML/CSS) | ❌ La prof ne peut rien modifier sans toi. |
 | WordPress | ❌ Mises à jour, extensions et sécurité à surveiller. |
 | Wix / Squarespace | ❌ Abonnement d'environ 15 à 25 €/mois. |
-| **Astro + Pages CMS + GitHub Actions → Infomaniak** | ✅ Aucun coût en plus, site rapide, interface d'administration simple pour la prof. |
+| **Astro + Pages CMS + GitHub Actions → GitHub Pages** | ✅ Aucun coût en plus, site rapide, interface d'administration simple pour la prof. |
 
 - **Astro** (sortie 100 % statique) génère le site : du HTML/CSS pur, proche d'un site écrit à la main, mais avec des composants réutilisables. Il gère nativement le bilingue (`/fr/`, `/en/`) et optimise les images au moment de la construction.
 - **Pages CMS** (gratuit, pagescms.org) sert d'interface d'administration. La prof se connecte et modifie des formulaires (planning, tarifs, stages, textes, photos). Chaque enregistrement crée un commit sur GitHub, ce qui déclenche la publication. Prérequis : elle crée une fois un compte GitHub gratuit, ajouté au dépôt.
-- **Publication** (`.github/workflows/deploy.yml`) à chaque push sur `main` : installation de Node, `npm ci`, `npm run build`, puis envoi du dossier `dist/` sur l'hébergement Infomaniak par **rsync via SSH** (seuls les fichiers modifiés sont envoyés, les fichiers supprimés sont retirés). Les accès sont dans les secrets GitHub du dépôt : `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY` (une clé dédiée au déploiement, ajoutée dans le Manager Infomaniak) et `SSH_PATH` (dossier du site).
-- **Formulaire de contact en PHP** (`public/contact.php`), exécuté directement par l'hébergement Infomaniak (qui gère PHP) : il vérifie les champs, applique l'anti-spam (champ piège invisible + délai minimum de remplissage) et envoie l'email à la prof via le SMTP Infomaniak (PHPMailer). Les identifiants SMTP sont dans un fichier de configuration **hors du dossier public**, créé une fois sur le serveur et jamais versionné. Après l'envoi, le visiteur est redirigé vers une page « Merci » dans sa langue.
-- **Plus tard, si besoin** : newsletter, outil de réservation et de paiement (Momoyoga, Calendly…), sans refaire le site.
+- **Publication** (`.github/workflows/deploy.yml`) à chaque push sur `main` : l'action officielle Astro (`withastro/action`) construit le site, puis `actions/deploy-pages` le publie sur **GitHub Pages**. Aucun secret ni mot de passe à gérer. Dans les réglages du dépôt : Pages → Source « GitHub Actions ».
+- **Nom de domaine** : fichier `public/CNAME` contenant le domaine. Chez Infomaniak (zone DNS) : enregistrements A du domaine racine vers les 4 adresses IP de GitHub Pages, et `www` en CNAME vers `<compte>.github.io`. HTTPS gratuit activé dans les réglages Pages (« Enforce HTTPS »).
+- **Dépôt public** : GitHub Pages gratuit exige un dépôt public (un dépôt privé demande GitHub Pro). Sans gravité ici : le dépôt ne contient que le contenu du site, déjà public, et aucun secret.
+- **Conditions GitHub Pages** : un site vitrine sans paiement en ligne est accepté. Si un jour la prof veut vendre en ligne (paiement), il faudra passer par un outil externe (Momoyoga…) ou changer d'hébergement.
+- **Racine du site** : `/` redirige vers `/fr/` (langue par défaut), avec un lien vers `/en/`.
+- **Contact sans formulaire** : liens email (avec objet pré-rempli) et téléphone, gérés dans le contenu modifiable par la prof. Le site reste donc 100 % statique, sans PHP ni serveur d'envoi.
+- **Plus tard, si besoin** : formulaire de contact, newsletter, outil de réservation et de paiement (Momoyoga, Calendly…), sans refaire le site.
 
 ## Structure du projet
 ```
@@ -50,35 +54,35 @@ src/
     stages/             un fichier par retraite ou atelier (dates, lieu, prix, image, programme)
     planning.json       créneaux hebdomadaires, périodes d'ouverture
     tarifs.json
-  components/           En-tête (avec bascule FR/EN), PiedDePage, CarteStage, GrillePlanning, CarteTarif, FormulaireContact, Séparateur (motif)
+  components/           En-tête (avec bascule FR/EN), PiedDePage, CarteStage, GrillePlanning, CarteTarif, BoutonsContact, Séparateur (motif)
   layouts/Base.astro
-  pages/[lang]/         index, a-propos, planning, stages/[slug], pratiques, contact, merci
+  pages/[lang]/         index, a-propos, planning, stages/[slug], pratiques, contact
   i18n/                 libellés de l'interface FR/EN
 public/
   images/
-  contact.php           traitement du formulaire (copié tel quel dans dist/)
+  CNAME                 nom de domaine pour GitHub Pages
 .github/workflows/deploy.yml
 .pages.yml              configuration de l'interface d'administration (champs modifiables par la prof)
 ```
 
 ## Étapes
-0. Créer le dossier `doc/` et y enregistrer ce plan sous `doc/plan.md` (premier fichier créé, commité dans le dépôt).
-1. Installer le projet Astro (Node 20+), remplacer la base actuelle, configurer le bilingue.
+0. ✅ Plan enregistré dans `doc/plan.md`.
+1. Installer le projet Astro (Node 20+), remplacer la base actuelle, configurer le bilingue FR/EN.
 2. Mettre en place la mise en forme de base (couleurs, polices, motif) puis les composants.
-3. Créer les pages et les types de contenu (avec validation des champs), avec du contenu provisoire.
-4. Formulaire de contact : `contact.php` + PHPMailer + SMTP Infomaniak, anti-spam, pages « Merci » FR/EN.
-5. Configurer Pages CMS (`.pages.yml`) pour que planning, tarifs, stages et textes soient modifiables.
-6. Publier le dépôt sur GitHub, écrire la GitHub Action de déploiement, créer la clé SSH et les secrets, faire pointer le domaine vers l'hébergement Infomaniak, activer HTTPS (certificat Let's Encrypt gratuit dans le Manager).
-7. Rédiger une courte notice pour la prof (« comment modifier le planning / ajouter un stage »).
+3. Créer les pages et les types de contenu (avec validation des champs), avec du contenu provisoire, en FR et en EN.
+4. Configurer Pages CMS (`.pages.yml`) pour que planning, tarifs, stages, textes et coordonnées de contact soient modifiables.
+5. Publier le dépôt (public) sur GitHub, écrire la GitHub Action de déploiement, activer GitHub Pages (source « GitHub Actions »), ajouter `public/CNAME`, configurer la zone DNS chez Infomaniak, activer HTTPS.
+6. Rédiger une courte notice pour la prof (« comment modifier le planning / ajouter un stage »).
 
-## À obtenir de la prof / à vérifier chez Infomaniak
-- Ses textes (biographie, styles enseignés), son planning et ses tarifs, des photos, un logo ou motif et ses couleurs préférées, l'adresse du lieu et ses réseaux sociaux.
-- Que l'offre Infomaniak est bien un **hébergement web** (PHP + accès SSH), et pas seulement un nom de domaine ; une adresse email Infomaniak pour l'envoi SMTP.
+## À obtenir de la prof
+- Ses textes (biographie, styles enseignés), son planning et ses tarifs, des photos, un logo ou motif et ses couleurs préférées, l'adresse du lieu, ses coordonnées (email, téléphone) et ses réseaux sociaux.
+- Le nom de domaine (chez Infomaniak) et l'accès à sa zone DNS.
 
 ## Vérification
 - `npm run dev`, puis parcourir toutes les pages en FR et en EN, sur ordinateur et sur mobile.
 - `npm run build` doit réussir sans erreur.
 - Lighthouse (outil d'audit intégré à Chrome) : viser au moins 90 en performance et en accessibilité.
 - Push sur `main` : la GitHub Action passe au vert et le site en ligne est mis à jour.
+- Le domaine s'ouvre en HTTPS (avec et sans `www`), `/` redirige vers `/fr/`.
 - Modifier un créneau via Pages CMS, puis vérifier que l'Action se lance et que le site en ligne change.
-- Envoyer un message test via le formulaire et vérifier sa réception par email ; vérifier qu'un envoi avec le champ piège rempli est rejeté.
+- Cliquer sur les liens email et téléphone (ordinateur + mobile) : la messagerie s'ouvre avec le bon destinataire et l'objet pré-rempli, dans la bonne langue.
