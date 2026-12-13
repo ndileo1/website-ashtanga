@@ -1,0 +1,64 @@
+---
+import { useTranslations, pathFor, otherLang, type RouteKey } from '../i18n/utils';
+import type { Lang } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description?: string;
+  /** Page courante, pour le menu actif et le lien vers l'autre langue. */
+  route: RouteKey;
+}
+
+const { lang, title, description, route } = Astro.props;
+const t = useTranslations(lang);
+const alt = otherLang(lang);
+const pageTitle = title ? `${title} · ${t('site.name')}` : t('site.name');
+const navItems: RouteKey[] = ['home', 'about', 'planning', 'stages', 'practices', 'contact'];
+const navLabels: Record<RouteKey, Parameters<typeof t>[0]> = {
+  home: 'nav.home',
+  about: 'nav.about',
+  planning: 'nav.planning',
+  stages: 'nav.stages',
+  practices: 'nav.practices',
+  contact: 'nav.contact',
+};
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description ?? t('site.description')} />
+    <link rel="alternate" hreflang={alt} href={new URL(pathFor(route, alt), Astro.site)} />
+  </head>
+  <body>
+    <a class="skip" href="#main">{t('skip')}</a>
+    <header class="site-header">
+      <a href={pathFor('home', lang)} class="logo">{t('site.name')}</a>
+      <nav aria-label="Menu">
+        <ul>
+          {navItems.map((item) => (
+            <li>
+              <a href={pathFor(item, lang)} aria-current={item === route ? 'page' : undefined}>
+                {t(navLabels[item])}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <a href={pathFor(route, alt)} hreflang={alt} lang={alt} class="lang-switch">{t('lang.switch')}</a>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <p>&copy; {new Date().getFullYear()} {t('site.name')}</p>
+    </footer>
+  </body>
+</html>
