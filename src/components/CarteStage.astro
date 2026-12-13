@@ -1,0 +1,115 @@
+---
+import type { Lang } from '../i18n/ui';
+import { useTranslations } from '../i18n/utils';
+
+export interface Stage {
+  kind: 'retreat' | 'workshop';
+  title: string;
+  /** Dates au format ISO (AAAA-MM-JJ). */
+  start: string;
+  end?: string;
+  location: string;
+  href: string;
+  /** Image optionnelle ; sinon un fond décoratif est affiché. */
+  image?: string;
+}
+
+interface Props {
+  lang: Lang;
+  stage: Stage;
+}
+
+const { lang, stage } = Astro.props;
+const t = useTranslations(lang);
+
+const fmt = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const start = new Date(stage.start);
+const dates = stage.end ? fmt.formatRange(start, new Date(stage.end)) : fmt.format(start);
+---
+
+<article class="carte-stage">
+  <div class="media">
+    {stage.image ? <img src={stage.image} alt="" loading="lazy" /> : <div class="placeholder" />}
+    <span class="badge">{t(stage.kind === 'retreat' ? 'stage.kind.retreat' : 'stage.kind.workshop')}</span>
+  </div>
+  <div class="body">
+    <h3><a href={stage.href}>{stage.title}</a></h3>
+    <p class="meta">
+      <time datetime={stage.start}>{dates}</time><br />
+      {stage.location}
+    </p>
+    <span class="more" aria-hidden="true">{t('stage.more')} →</span>
+  </div>
+</article>
+
+<style>
+  .carte-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--c-surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition: transform 0.2s;
+  }
+  .carte-stage:hover {
+    transform: translateY(-3px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .carte-stage:hover {
+      transform: none;
+    }
+  }
+  .media {
+    position: relative;
+    aspect-ratio: 1;
+  }
+  .media img,
+  .placeholder {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .placeholder {
+    background:
+      radial-gradient(circle at 50% 62%, rgb(255 253 249 / 0.55) 0 18%, transparent 19%),
+      linear-gradient(180deg, #e6c9a8 0%, #c98f6e 55%, var(--c-sage) 56%, var(--c-sage-dark) 100%);
+  }
+  .badge {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.2em 0.75em;
+    border-radius: var(--radius-pill);
+    background: var(--c-surface);
+    font-size: var(--fs-small);
+    font-weight: 600;
+    color: var(--c-sage-dark);
+  }
+  .body {
+    padding: 1.25rem 1.5rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+  h3 a {
+    color: var(--c-ink);
+    text-decoration: none;
+  }
+  /* Toute la carte est cliquable, avec un seul lien (accessible). */
+  h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .meta {
+    color: var(--c-muted);
+    font-size: var(--fs-small);
+  }
+  .more {
+    margin-top: auto;
+    font-weight: 600;
+    color: var(--c-accent);
+  }
+</style>

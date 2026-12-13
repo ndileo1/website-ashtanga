@@ -1,7 +1,13 @@
 ---
 import Base from '../../layouts/Base.astro';
+import Separateur from '../../components/Separateur.astro';
+import CarteStage from '../../components/CarteStage.astro';
+import CarteTarif from '../../components/CarteTarif.astro';
+import GrillePlanning from '../../components/GrillePlanning.astro';
+import BoutonsContact from '../../components/BoutonsContact.astro';
 import { languages, type Lang } from '../../i18n/ui';
 import { useTranslations, pathFor } from '../../i18n/utils';
+import { demo, homeText } from '../../data/demo';
 
 export function getStaticPaths() {
   return Object.keys(languages).map((lang) => ({ params: { lang } }));
@@ -9,12 +15,97 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Lang;
 const t = useTranslations(lang);
+const h = homeText[lang];
+const { stages, tarifs, creneaux } = demo[lang];
 ---
 
 <Base lang={lang} route="home">
   <section class="hero">
-    <h1>{t('site.name')}</h1>
-    <p>{t('site.description')}</p>
-    <a href={pathFor('contact', lang)} class="btn">{t('cta.contact')}</a>
+    <div class="container hero-inner">
+      <p class="eyebrow">{h.heroEyebrow}</p>
+      <h1>{h.heroTitle}</h1>
+      <p class="lead">{h.heroText}</p>
+      <div class="actions">
+        <a href={pathFor('contact', lang)} class="btn">{t('cta.contact')}</a>
+        <a href={pathFor('planning', lang)} class="btn btn--ghost">{h.heroSecondary}</a>
+      </div>
+    </div>
+  </section>
+
+  <Separateur />
+
+  <section class="section">
+    <div class="container">
+      <div class="section-intro">
+        <p class="eyebrow">{h.planningEyebrow}</p>
+        <h2>{h.planningTitle}</h2>
+      </div>
+      <GrillePlanning lang={lang} creneaux={creneaux} />
+    </div>
+  </section>
+
+  <section class="section section--sand">
+    <div class="container">
+      <div class="section-intro">
+        <p class="eyebrow">{h.stagesEyebrow}</p>
+        <h2>{h.stagesTitle}</h2>
+      </div>
+      <div class="grid">
+        {stages.map((stage) => <CarteStage lang={lang} stage={stage} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-intro">
+        <p class="eyebrow">{h.tarifsEyebrow}</p>
+        <h2>{h.tarifsTitle}</h2>
+      </div>
+      <div class="grid">
+        {tarifs.map((tarif) => <CarteTarif lang={lang} tarif={tarif} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section contact">
+    <div class="container">
+      <Separateur size="sm" />
+      <h2>{h.contactTitle}</h2>
+      <p>{h.contactText}</p>
+      <BoutonsContact lang={lang} align="center" />
+    </div>
   </section>
 </Base>
+
+<style>
+  .hero {
+    padding-block: clamp(4rem, 12vw, 8rem) clamp(3rem, 8vw, 5rem);
+    background:
+      radial-gradient(ellipse 60% 50% at 85% 10%, rgb(201 143 110 / 0.22), transparent 70%),
+      radial-gradient(ellipse 50% 60% at 5% 90%, rgb(124 139 111 / 0.2), transparent 70%);
+  }
+  .hero-inner {
+    max-width: 48rem;
+    text-align: center;
+  }
+  .lead {
+    font-size: 1.2rem;
+    color: var(--c-muted);
+    max-width: 34rem;
+    margin-inline: auto;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 2rem;
+  }
+  .contact {
+    text-align: center;
+  }
+  .contact h2 {
+    margin-top: 2rem;
+  }
+</style>

@@ -11,8 +11,8 @@ export default defineConfig({
     routing: {
       // Toutes les pages ont un préfixe de langue : /fr/… et /en/…
       prefixDefaultLocale: true,
-      // « / » redirige vers « /fr/ ».
-      redirectToDefaultLocale: true,
+      // « / » redirige vers « /fr/ » via src/pages/index.astro.
+      redirectToDefaultLocale: false,
     },
   },
 });
